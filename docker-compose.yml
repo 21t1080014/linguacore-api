@@ -7,7 +7,7 @@ services:
       POSTGRES_DB: linguadb
       TZ: Asia/Ho_Chi_Minh
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     volumes:
       - lingua_data:/var/lib/postgresql/data
     healthcheck:
@@ -32,7 +32,7 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-86400000}
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
 
   worker:
     build: ./ai-worker
@@ -59,8 +59,8 @@ services:
   rabbitmq:
     image: rabbitmq:4-management
     ports:
-      - "5672:5672"
-      - "15672:15672"
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
