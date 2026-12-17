@@ -20,7 +20,7 @@ public class User {
     @Column(length = 10,nullable = false,columnDefinition = "VARCHAR(10) DEFAULT 'user'")
     private String role;
     @Column(length = 5)
-    private String nativeLang;
+    private String nativeLang = "vi";
     @Column(length = 10)
     private String learningMode;
     @CreationTimestamp
