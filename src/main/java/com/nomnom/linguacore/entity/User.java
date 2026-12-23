@@ -30,15 +30,6 @@ public class User {
     public User() {
     }
 
-    public User( String email, String passwordHash, String displayName, String role, String nativeLang, String learningMode) {
-        this.email = email;
-        this.passwordHash = passwordHash;
-        this.displayName = displayName;
-        this.role = role;
-        this.nativeLang = nativeLang;
-        this.learningMode = learningMode;
-    }
-
     public Long getId() {
         return id;
     }

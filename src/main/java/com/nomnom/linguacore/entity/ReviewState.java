@@ -4,7 +4,6 @@ import jakarta.persistence.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.Date;
 
 @Entity
 @Table(name = "review_states",indexes = @Index(name = "idx_review_states_due_date", columnList = "due_date"))
@@ -22,15 +21,6 @@ public class ReviewState {
     private Card card;
 
     public ReviewState() {
-        super();
-    }
-
-    public ReviewState(BigDecimal easiness, Integer repetitions, Integer intervalDays, LocalDate dueDate, Card card) {
-        this.easiness = easiness;
-        this.repetitions = repetitions;
-        this.intervalDays = intervalDays;
-        this.dueDate = dueDate;
-        this.card = card;
     }
 
     public Long getId() {

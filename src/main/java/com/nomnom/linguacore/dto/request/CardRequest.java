@@ -3,7 +3,7 @@ package com.nomnom.linguacore.dto.request;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-public class CreateCardRequest {
+public class CardRequest {
     @NotBlank
     private String front;
     @NotBlank
@@ -17,7 +17,7 @@ public class CreateCardRequest {
         return note;
     }
 
-    public CreateCardRequest setNote(String note) {
+    public CardRequest setNote(String note) {
         this.note = note;
         return this;
     }
@@ -26,7 +26,7 @@ public class CreateCardRequest {
         return pos;
     }
 
-    public CreateCardRequest setPos(String pos) {
+    public CardRequest setPos(String pos) {
         this.pos = pos;
         return this;
     }
@@ -35,7 +35,7 @@ public class CreateCardRequest {
         return back;
     }
 
-    public CreateCardRequest setBack(String back) {
+    public CardRequest setBack(String back) {
         this.back = back;
         return this;
     }
@@ -44,7 +44,7 @@ public class CreateCardRequest {
         return front;
     }
 
-    public CreateCardRequest setFront(String front) {
+    public CardRequest setFront(String front) {
         this.front = front;
         return this;
     }

@@ -30,16 +30,6 @@ public class ReviewLog {
     private Boolean correct;
 
     public ReviewLog() {
-        super();
-    }
-
-    public ReviewLog(Short grade, String mode, Integer durationMs, Integer intervalBefore, Integer intervalAfter, Card card) {
-        this.grade = grade;
-        this.mode = mode;
-        this.durationMs = durationMs;
-        this.intervalBefore = intervalBefore;
-        this.intervalAfter = intervalAfter;
-        this.card = card;
     }
 
     public Long getId() {

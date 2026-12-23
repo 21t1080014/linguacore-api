@@ -9,8 +9,7 @@ import org.springframework.data.repository.query.Param;
 import java.util.List;
 
 public interface UserLanguageRepository extends JpaRepository<UserLanguage, Long> {
-    List<UserLanguage> findByUserIdOrderByIdAsc(Long userId);   // trước: findByUserId
-    List<UserLanguage> findByUserId(Long userId);
+    List<UserLanguage> findByUserIdOrderByIdAsc(Long userId);
 
     @Modifying
     @Query("delete from UserLanguage ul where ul.user.id = :userId")   // 1 câu SQL, như bulkDelete của thẻ

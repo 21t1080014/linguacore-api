@@ -1,5 +1,6 @@
 package com.nomnom.linguacore.service;
 
+import com.nomnom.linguacore.config.RabbitMQConfig;
 import com.nomnom.linguacore.dto.response.AiTaskResponse;
 import com.nomnom.linguacore.entity.AiTask;
 import com.nomnom.linguacore.entity.Card;
@@ -15,7 +16,6 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class AiTaskService {
-    private static final String AI_TASK_QUEUE = "ai.task.queue";
     private final RabbitTemplate template;
     private final AiTaskRepository repository;
     private UserRepository userRepository;
@@ -43,19 +43,11 @@ public class AiTaskService {
         AiTask savedTask = repository.save(task);
 
         template.convertAndSend(
-                AI_TASK_QUEUE,
+                RabbitMQConfig.AI_TASK_QUEUE,
                 savedTask.getId().toString()
         );
 
-        return new AiTaskResponse(
-                savedTask.getId(),
-                savedTask.getTaskType(),
-                savedTask.getStatus(),
-                savedTask.getCard() != null ? savedTask.getCard().getId() : null,
-                savedTask.getResult(),
-                savedTask.getCreatedAt(),
-                savedTask.getUpdatedAt()
-        );
+        return toResponse(savedTask);
     }
     private AiTask findOwnedAiTask(Long id) {
         AiTask ai = repository.findById(id)
@@ -66,15 +58,18 @@ public class AiTaskService {
         return ai;
     }
     public AiTaskResponse getTaskStatus(Long id){
-        AiTask ai = findOwnedAiTask(id);
+        return toResponse(findOwnedAiTask(id));
+    }
+
+    private AiTaskResponse toResponse(AiTask task) {
         return new AiTaskResponse(
-                ai.getId(),
-                ai.getTaskType(),
-                ai.getStatus(),
-                ai.getCard() != null ? ai.getCard().getId() : null,
-                ai.getResult(),
-                ai.getCreatedAt(),
-                ai.getUpdatedAt()
+                task.getId(),
+                task.getTaskType(),
+                task.getStatus(),
+                task.getCard() != null ? task.getCard().getId() : null,
+                task.getResult(),
+                task.getCreatedAt(),
+                task.getUpdatedAt()
         );
     }
 }

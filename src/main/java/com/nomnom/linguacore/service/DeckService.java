@@ -20,17 +20,17 @@ import java.util.List;
 
 @Service
 public class DeckService {
-    private final UserRepository userRepository;
+    private final UserService userService;
     private final DeckRepository deckRepository;
     private final CardRepository cardRepository;
     private final ReviewStateRepository reviewStateRepository;
     private final ReviewLogRepository reviewLogRepository;
     private final AiTaskRepository aiTaskRepository;
 
-    public DeckService(UserRepository userRepository, DeckRepository deckRepository, CardRepository cardRepository,
+    public DeckService(UserRepository userRepository, UserService userService, DeckRepository deckRepository, CardRepository cardRepository,
                        ReviewStateRepository reviewStateRepository, ReviewLogRepository reviewLogRepository,
                        AiTaskRepository aiTaskRepository) {
-        this.userRepository = userRepository;
+        this.userService = userService;
         this.deckRepository = deckRepository;
         this.cardRepository = cardRepository;
         this.reviewStateRepository = reviewStateRepository;
@@ -38,14 +38,8 @@ public class DeckService {
         this.aiTaskRepository = aiTaskRepository;
     }
 
-    private User getCurrentUser() {
-        String email = SecurityContextHolder.getContext().getAuthentication().getName();
-        return userRepository.findByEmail(email)
-                .orElseThrow(() -> new UnauthorizedException("Không xác định được người dùng"));
-    }
-
     private Deck findOwnedDeck(Long id) {
-        return deckRepository.findByIdAndUserId(id, getCurrentUser().getId())
+        return deckRepository.findByIdAndUserId(id, userService.getCurrentUser().getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Deck not found: " + id));
     }
 
@@ -64,7 +58,7 @@ public class DeckService {
                 .setName(request.getName())
                 .setTargetLang(request.getTargetLang())
                 .setDescription(request.getDescription())
-                .setUser(getCurrentUser());
+                .setUser(userService.getCurrentUser());
         Deck saved = deckRepository.save(deck);
         return toResponse(saved);
     }
@@ -92,7 +86,7 @@ public class DeckService {
     }
 
     public List<DeckResponse> getAllDecks() {
-        return deckRepository.findByUserId(getCurrentUser().getId())
+        return deckRepository.findByUserId(userService.getCurrentUser().getId())
                 .stream()
                 .map(this::toResponse)
                 .toList();

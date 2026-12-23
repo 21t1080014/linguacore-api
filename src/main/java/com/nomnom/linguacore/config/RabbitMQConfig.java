@@ -7,8 +7,10 @@ import org.springframework.context.annotation.Configuration;
 
 @Configuration
 public class RabbitMQConfig {
+    public static final String AI_TASK_QUEUE = "ai.task.queue";
+
     @Bean
     public Queue aiTaskQueue(){
-        return new Queue("ai.task.queue", true);
+        return new Queue(AI_TASK_QUEUE, true);
     }
 }

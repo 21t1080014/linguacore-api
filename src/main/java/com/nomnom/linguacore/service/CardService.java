@@ -1,7 +1,6 @@
 package com.nomnom.linguacore.service;
 
-import com.nomnom.linguacore.dto.request.CreateCardRequest;
-import com.nomnom.linguacore.dto.request.UpdateCardRequest;
+import com.nomnom.linguacore.dto.request.CardRequest;
 import com.nomnom.linguacore.dto.response.CardResponse;
 import com.nomnom.linguacore.entity.Card;
 import com.nomnom.linguacore.entity.Deck;
@@ -28,44 +27,38 @@ import java.util.List;
 public class CardService {
     private final CardRepository cardRepository;
     private final DeckRepository deckRepository;
-    private final UserRepository userRepository;
+    private final UserService userService;
     private final ReviewStateRepository reviewStateRepository;
     private final ReviewLogRepository reviewLogRepository;
     private final AiTaskRepository aiTaskRepository;
     private final CardMapper cardMapper;
 
-    public CardService(CardRepository cardRepository, DeckRepository deckRepository, UserRepository userRepository,
+    public CardService(CardRepository cardRepository, DeckRepository deckRepository, UserService userService,
                        ReviewStateRepository reviewStateRepository, ReviewLogRepository reviewLogRepository,
                        AiTaskRepository aiTaskRepository, CardMapper cardMapper) {
         this.cardRepository = cardRepository;
         this.deckRepository = deckRepository;
-        this.userRepository = userRepository;
+        this.userService = userService;
         this.reviewStateRepository = reviewStateRepository;
         this.reviewLogRepository = reviewLogRepository;
         this.aiTaskRepository = aiTaskRepository;
         this.cardMapper = cardMapper;
     }
 
-    private User getCurrentUser() {
-        String email = SecurityContextHolder.getContext().getAuthentication().getName();
-        return userRepository.findByEmail(email)
-                .orElseThrow(() -> new UnauthorizedException("Không xác định được người dùng"));
-    }
-
     private Deck findOwnedDeck(Long id) {
-        return deckRepository.findByIdAndUserId(id, getCurrentUser().getId())
+        return deckRepository.findByIdAndUserId(id, userService.getCurrentUser().getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Deck not found: " + id));
     }
 
     // AiTaskController gọi hàm này (bean khác) → giữ public
     public Card findOwnedCard(Long cardId) {
-        return cardRepository.findByIdAndDeckUserId(cardId, getCurrentUser().getId())
+        return cardRepository.findByIdAndDeckUserId(cardId, userService.getCurrentUser().getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Card not found: " + cardId));
     }
 
     // Dùng nội bộ cho các endpoint nằm dưới /api/decks/{deckId}/cards
     private Card findOwnedCardInDeck(Long deckId, Long cardId) {
-        return cardRepository.findByIdAndDeckIdAndDeckUserId(cardId, deckId, getCurrentUser().getId())
+        return cardRepository.findByIdAndDeckIdAndDeckUserId(cardId, deckId, userService.getCurrentUser().getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Card not found: " + cardId));
     }
 
@@ -79,7 +72,7 @@ public class CardService {
     }
 
     @Transactional
-    public CardResponse createCard(Long deckId, CreateCardRequest request) {
+    public CardResponse createCard(Long deckId, CardRequest request) {
         Deck deck = findOwnedDeck(deckId);
         Card saved = cardRepository.save(new Card()
                 .setBack(request.getBack())
@@ -97,7 +90,7 @@ public class CardService {
     }
 
     @Transactional   // dirty checking: card đang được theo dõi → lúc commit tự UPDATE, không cần save()
-    public CardResponse updateCard(Long deckId, Long cardId, UpdateCardRequest request) {
+    public CardResponse updateCard(Long deckId, Long cardId, CardRequest request) {
         Card card = findOwnedCardInDeck(deckId, cardId);
         card.setBack(request.getBack())
                 .setFront(request.getFront())
