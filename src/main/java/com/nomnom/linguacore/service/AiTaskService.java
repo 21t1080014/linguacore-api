@@ -18,18 +18,14 @@ import org.springframework.stereotype.Service;
 public class AiTaskService {
     private final RabbitTemplate template;
     private final AiTaskRepository repository;
-    private UserRepository userRepository;
+    private UserService userService;
 
-    public AiTaskService(RabbitTemplate template, AiTaskRepository repository, UserRepository userRepository) {
+    public AiTaskService(RabbitTemplate template, AiTaskRepository repository, UserService userService) {
         this.template = template;
         this.repository = repository;
-        this.userRepository = userRepository;
+        this.userService = userService;
     }
-    private User getCurrentUser() {
-        String email = SecurityContextHolder.getContext().getAuthentication().getName();
-        return userRepository.findByEmail(email)
-                .orElseThrow(() -> new UnauthorizedException("Không xác định được người dùng"));
-    }
+
 
     public AiTaskResponse createExampleGenerationTask(Card card){
 
@@ -37,7 +33,7 @@ public class AiTaskService {
         task.setTaskType("EXAMPLE_GENERATION");
         task.setStatus("PENDING");
         task.setCard(card);
-        task.setUser(getCurrentUser());
+        task.setUser(userService.getCurrentUser());
         task.setRetryCount(0);
 
         AiTask savedTask = repository.save(task);
@@ -52,7 +48,7 @@ public class AiTaskService {
     private AiTask findOwnedAiTask(Long id) {
         AiTask ai = repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("AiTask not found: " + id));
-        if (!ai.getUser().getId().equals(getCurrentUser().getId())) {
+        if (!ai.getUser().getId().equals(userService.getCurrentUser().getId())) {
             throw new ResourceNotFoundException("AiTask not found: " + id);
         }
         return ai;
