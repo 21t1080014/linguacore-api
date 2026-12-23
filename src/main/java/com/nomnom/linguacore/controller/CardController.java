@@ -1,7 +1,6 @@
 package com.nomnom.linguacore.controller;
 
-import com.nomnom.linguacore.dto.request.CreateCardRequest;
-import com.nomnom.linguacore.dto.request.UpdateCardRequest;
+import com.nomnom.linguacore.dto.request.CardRequest;
 import com.nomnom.linguacore.dto.response.CardResponse;
 import com.nomnom.linguacore.service.CardService;
 import jakarta.validation.Valid;
@@ -21,13 +20,13 @@ public class CardController {
     }
 
     @PostMapping
-    public ResponseEntity<CardResponse> createCard(@PathVariable Long deckId, @Valid @RequestBody CreateCardRequest request){
+    public ResponseEntity<CardResponse> createCard(@PathVariable Long deckId, @Valid @RequestBody CardRequest request){
         CardResponse cardResponse = cardService.createCard(deckId,request);
         return ResponseEntity.status(HttpStatus.CREATED).body(cardResponse);
     }
     @PutMapping("/{cardId}")
     public ResponseEntity<CardResponse> updateCard(@PathVariable Long deckId, @PathVariable Long cardId,
-                                                   @Valid @RequestBody UpdateCardRequest request) {
+                                                   @Valid @RequestBody CardRequest request) {
         return ResponseEntity.ok(cardService.updateCard(deckId, cardId, request));
     }
 

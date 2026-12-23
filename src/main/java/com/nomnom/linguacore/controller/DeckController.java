@@ -38,7 +38,7 @@ public class DeckController {
         return ResponseEntity.ok(service.getAllDecks());
     }
     @GetMapping("/{id}")
-    public ResponseEntity<DeckResponse> getDecById(@PathVariable Long id){
+    public ResponseEntity<DeckResponse> getDeckById(@PathVariable Long id){
         return ResponseEntity.ok(service.getDeckById(id));
     }
 }

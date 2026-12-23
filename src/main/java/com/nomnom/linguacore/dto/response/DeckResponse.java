@@ -9,10 +9,10 @@ public class DeckResponse {
     private String description;
     private Instant createdAt;
 
-    public DeckResponse(Long id, String name, String tagertLang, String description, Instant createdAt) {
+    public DeckResponse(Long id, String name, String targetLang, String description, Instant createdAt) {
         this.id = id;
         this.name = name;
-        this.targetLang = tagertLang;
+        this.targetLang = targetLang;
         this.description = description;
         this.createdAt = createdAt;
     }

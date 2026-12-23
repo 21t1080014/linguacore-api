@@ -1,7 +1,6 @@
 package com.nomnom.linguacore.service;
 
-import com.nomnom.linguacore.dto.request.CreateCardRequest;
-import com.nomnom.linguacore.dto.request.UpdateCardRequest;
+import com.nomnom.linguacore.dto.request.CardRequest;
 import com.nomnom.linguacore.dto.response.CardResponse;
 import com.nomnom.linguacore.entity.Card;
 import com.nomnom.linguacore.entity.Deck;
@@ -79,7 +78,7 @@ public class CardService {
     }
 
     @Transactional
-    public CardResponse createCard(Long deckId, CreateCardRequest request) {
+    public CardResponse createCard(Long deckId, CardRequest request) {
         Deck deck = findOwnedDeck(deckId);
         Card saved = cardRepository.save(new Card()
                 .setBack(request.getBack())
@@ -97,7 +96,7 @@ public class CardService {
     }
 
     @Transactional   // dirty checking: card đang được theo dõi → lúc commit tự UPDATE, không cần save()
-    public CardResponse updateCard(Long deckId, Long cardId, UpdateCardRequest request) {
+    public CardResponse updateCard(Long deckId, Long cardId, CardRequest request) {
         Card card = findOwnedCardInDeck(deckId, cardId);
         card.setBack(request.getBack())
                 .setFront(request.getFront())
