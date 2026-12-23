@@ -27,6 +27,8 @@ Built with Spring Boot 3.5, PostgreSQL 16 and JWT authentication, plus a Python 
 
 **Deck & card management** — CRUD for decks and cards, with cards nested under their parent deck (`/api/decks/{deckId}/cards`). Deleting a card also deletes its review state, review history and AI tasks; deleting a deck does the same for every card in it, in one transaction.
 
+**Onboarding** — A learner declares one or two languages (English, Japanese), each with a level (A1–C2 or N5–N1) and a goal (TOEIC, IELTS, JLPT or general communication). The server rejects mismatched combinations such as English with N5, and derives the learning mode (`single` or `dual`) from the number of languages.
+
 **SM-2 spaced repetition** — Implemented from scratch, not from a library. Each review updates the card's easiness factor, repetition count and interval; the next due date is derived from those. Fully covered by unit tests across every branch.
 
 **Review workflow** — Fetch cards that are due, then submit a review in one of three modes: `FLASHCARD` (front → back) and `REVERSE` (back → front) are self-graded (0–5); in `TYPING` the learner sees the back and types the front. The server compares the typed answer with the card's front using Unicode NFKC normalization, curly-apostrophe normalization, trimming, case-insensitive matching and whitespace collapsing; diacritics still count. A correct answer maps to grade 4 and a wrong one to grade 1, unless the learner overrides it by sending their own grade. The algorithm then reschedules the card. Every review is recorded in a log table with both the final `grade` and the server's `correct` verdict, which is the raw data for future statistics (streaks, study time, difficulty analysis).
@@ -114,6 +116,12 @@ All endpoints except `/api/auth/**` and the Swagger UI / OpenAPI docs require an
 | POST | `/api/auth/register` | Create an account |
 | POST | `/api/auth/login` | Authenticate, receive a JWT |
 
+### Profile
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/me/profile` | The caller's profile and learning languages |
+| PUT | `/api/me/languages` | Replace the caller's learning languages (1–2) |
+
 ### Decks
 | Method | Endpoint | Description |
 |---|---|---|
@@ -196,7 +204,7 @@ Controller  →  Service  →  Repository  →  PostgreSQL
 
 - **Controller** — thin: receives the request, delegates, returns a response. No business logic, no queries.
 - **Service** — business rules, transactions, and translation between entities and DTOs.
-- **Repository** — Spring Data JPA interfaces; queries are derived from method names.
+- **Repository** — Spring Data JPA interfaces; most queries are derived from method names, bulk deletes use explicit JPQL.
 - **DTOs** — requests and responses never expose entities directly, which keeps the password hash and other internal fields off the wire and decouples the API contract from the schema.
 
 AI example generation runs outside the request cycle:
@@ -221,6 +229,7 @@ The worker retries a failed task after 2, 4 and 8 seconds; the next failure sets
 | Table | Purpose |
 |---|---|
 | `users` | Accounts, BCrypt password hashes, role |
+| `user_languages` | Languages a user is learning, with level and goal (one row per user and language) |
 | `decks` | Card collections, owned by a user |
 | `cards` | Front, back, note, part of speech |
 | `review_states` | Current scheduling state per card (1-to-1) |
@@ -241,7 +250,7 @@ Running the tests locally requires JDK 21.
 
 **Unit tests** — `Sm2SchedulerTest` has six cases covering every branch of the scheduling algorithm, including the easiness floor and the reset-on-failure path. The scheduler is deliberately a plain class with no Spring or database dependency, so these tests run in milliseconds. `AnswerCheckerTest` covers typed-answer normalization: case, spacing, full-width characters, combining diacritics and curly apostrophes, plus rejection of misspellings and missing diacritics.
 
-**Integration tests** — `DeckIntegrationTest` boots the full application and drives it through MockMvc: registration, login, token-authenticated deck creation, `401` for a request without a token, and a case proving that one user can neither list nor fetch another user's deck (`404`). Each test runs in a transaction that is rolled back afterwards, so the database is left untouched.
+**Integration tests** — `DeckIntegrationTest` boots the full application and drives it through MockMvc: registration, login, token-authenticated deck creation, `401` for a request without a token, and a case proving that one user can neither list nor fetch another user's deck (`404`). Each test runs in a transaction that is rolled back afterwards, so the database is left untouched. `MeIntegrationTest` covers onboarding: the default profile, declaring and replacing languages, a rejected level/language mismatch, and `401` without a token.
 
 The integration tests and `LinguacoreApplicationTests` need PostgreSQL on `localhost:5433` with the schema already created (start the stack once; the test configuration does not set `ddl-auto`). Maven does not read `.env`, so set `DB_PASSWORD` and `JWT_EXPIRATION_MS` in your shell: `src/test/resources/application.yml` replaces the main configuration and does not define the token lifetime.
 
@@ -255,8 +264,9 @@ The integration tests and `LinguacoreApplicationTests` need PostgreSQL on `local
 
 ## Roadmap
 
-Implemented so far: deck and card management, SM-2 scheduling, flashcard, reverse and typing review modes, and AI example sentences. Planned next:
+Implemented so far: deck and card management, onboarding, SM-2 scheduling, flashcard, reverse and typing review modes, and AI example sentences. Planned next:
 
+- Learning statistics per language (cards learned, cards due, daily streak)
 - Pronunciation audio (US/UK)
 - Listening mode
 - Cloze mode

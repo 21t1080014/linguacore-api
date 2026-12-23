@@ -1,47 +1,17 @@
 package com.nomnom.linguacore;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.context.SpringBootTest;
+
 import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.transaction.annotation.Transactional;
+
 
 import java.util.Map;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest
-@AutoConfigureMockMvc
-@Transactional   // mỗi test chạy trong một giao dịch, xong thì rollback → DB không giữ dữ liệu test
-public class DeckIntegrationTest {
-    @Autowired
-    MockMvc mockMvc;
-    @Autowired
-    ObjectMapper objectMapper;
-
-    // Đăng ký một tài khoản mới rồi đăng nhập, trả về token.
-    // Gom về một chỗ để mỗi test chỉ cần đổi email, không chép lại 20 dòng.
-    private String dangKyVaDangNhap(String email) throws Exception {
-        String taiKhoan = objectMapper.writeValueAsString(Map.of(
-                "email", email,
-                "password", "matkhau123",
-                "displayName", "Test User"
-        ));
-        mockMvc.perform(post("/api/auth/register")
-                        .contentType(MediaType.APPLICATION_JSON).content(taiKhoan))
-                .andExpect(status().isCreated());
-
-        String ketQua = mockMvc.perform(post("/api/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON).content(taiKhoan))   // dùng lại body: trường displayName thừa bị bỏ qua
-                .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
-        return objectMapper.readTree(ketQua).get("token").asText();
-    }
-
+public class DeckIntegrationTest extends IntegrationTestBase {
     @Test
     void dangKy_roi_dangNhap_nhanDuocToken() throws Exception {
         String body = objectMapper.writeValueAsString(Map.of(
