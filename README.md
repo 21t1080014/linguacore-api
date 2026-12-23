@@ -31,7 +31,9 @@ Built with Spring Boot 3.5, PostgreSQL 16 and JWT authentication, plus a Python 
 
 **SM-2 spaced repetition** — Implemented from scratch, not from a library. Each review updates the card's easiness factor, repetition count and interval; the next due date is derived from those. Fully covered by unit tests across every branch.
 
-**Review workflow** — Fetch cards that are due, then submit a review in one of three modes: `FLASHCARD` (front → back) and `REVERSE` (back → front) are self-graded (0–5); in `TYPING` the learner sees the back and types the front. The server compares the typed answer with the card's front using Unicode NFKC normalization, curly-apostrophe normalization, trimming, case-insensitive matching and whitespace collapsing; diacritics still count. A correct answer maps to grade 4 and a wrong one to grade 1, unless the learner overrides it by sending their own grade. The algorithm then reschedules the card. Every review is recorded in a log table with both the final `grade` and the server's `correct` verdict, which is the raw data for future statistics (streaks, study time, difficulty analysis).
+**Review workflow** — Fetch cards that are due, then submit a review in one of three modes: `FLASHCARD` (front → back) and `REVERSE` (back → front) are self-graded (0–5); in `TYPING` the learner sees the back and types the front. The server compares the typed answer with the card's front using Unicode NFKC normalization, curly-apostrophe normalization, trimming, case-insensitive matching and whitespace collapsing; diacritics still count. A correct answer maps to grade 4 and a wrong one to grade 1, unless the learner overrides it by sending their own grade. The algorithm then reschedules the card. Every review is recorded in a log table with both the final `grade` and the server's `correct` verdict, which is the raw data for the statistics below.
+
+**Learning statistics** — One call returns, for each language, the total number of cards, the cards learned (reviewed at least once), the cards due and the daily streak, plus an overall streak. Days are counted in Vietnam time, and a streak is kept until the end of a day that has no review yet.
 
 **AI example sentences** — Requesting an example queues a background task and returns immediately with `202 Accepted`; a Python worker generates the sentence with Gemini, and the client polls for the result. Sentences are cached per word in Redis for 30 days. Failed tasks are retried with exponential backoff, then marked `FAILED` and moved to a dead-letter queue.
 
@@ -158,6 +160,11 @@ All endpoints except `/api/auth/**` and the Swagger UI / OpenAPI docs require an
 
 The response contains `dueDate`, `intervalDays`, `repetitions`, `easiness`, `correct` and `correctAnswer`. The last two are `null` in the self-graded modes.
 
+### Statistics
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/stats/overview` | Overall streak, and per language: `totalCards`, `learnedCards`, `dueCards`, `streakDays` |
+
 ### AI tasks
 | Method | Endpoint | Description |
 |---|---|---|
@@ -236,7 +243,7 @@ The worker retries a failed task after 2, 4 and 8 seconds; the next failure sets
 | `review_logs` | One row per review: `grade`, `mode`, `correct` (`null` when self-graded), `duration_ms`, interval before and after (1-to-many) |
 | `ai_task` | Background AI tasks: type, status, card, owner, result, retry count |
 
-The split between `review_states` and `review_logs` is deliberate: *state* is a single row that is continually updated, *history* is append-only. Statistics such as streaks and total study time are meant to be derived from the logs rather than stored as columns, so they cannot drift out of sync with reality; these statistics are not implemented yet.
+The split between `review_states` and `review_logs` is deliberate: *state* is a single row that is continually updated, *history* is append-only. Streaks are computed from the logs on request rather than stored in a column, so they cannot drift out of sync with the history. Deleting a card or deck also deletes its history, so a streak can become shorter.
 
 ---
 
@@ -248,9 +255,9 @@ The split between `review_states` and `review_logs` is deliberate: *state* is a 
 
 Running the tests locally requires JDK 21.
 
-**Unit tests** — `Sm2SchedulerTest` has six cases covering every branch of the scheduling algorithm, including the easiness floor and the reset-on-failure path. The scheduler is deliberately a plain class with no Spring or database dependency, so these tests run in milliseconds. `AnswerCheckerTest` covers typed-answer normalization: case, spacing, full-width characters, combining diacritics and curly apostrophes, plus rejection of misspellings and missing diacritics.
+**Unit tests** — `Sm2SchedulerTest` has six cases covering every branch of the scheduling algorithm, including the easiness floor and the reset-on-failure path. The scheduler is deliberately a plain class with no Spring or database dependency, so these tests run in milliseconds. `AnswerCheckerTest` covers typed-answer normalization: case, spacing, full-width characters, combining diacritics and curly apostrophes, plus rejection of misspellings and missing diacritics. `StatsServiceTest` covers the streak rules: no reviews, consecutive days, no review yet today, a missed day and a gap.
 
-**Integration tests** — `DeckIntegrationTest` boots the full application and drives it through MockMvc: registration, login, token-authenticated deck creation, `401` for a request without a token, and a case proving that one user can neither list nor fetch another user's deck (`404`). Each test runs in a transaction that is rolled back afterwards, so the database is left untouched. `MeIntegrationTest` covers onboarding: the default profile, declaring and replacing languages, a rejected level/language mismatch, and `401` without a token.
+**Integration tests** — `DeckIntegrationTest` boots the full application and drives it through MockMvc: registration, login, token-authenticated deck creation, `401` for a request without a token, and a case proving that one user can neither list nor fetch another user's deck (`404`). Each test runs in a transaction that is rolled back afterwards, so the database is left untouched. `MeIntegrationTest` covers onboarding: the default profile, declaring and replacing languages, a rejected level/language mismatch, and `401` without a token. `StatsIntegrationTest` covers the per-language counts, the Vietnam-time day boundary, isolation between users, and `401` without a token.
 
 The integration tests and `LinguacoreApplicationTests` need PostgreSQL on `localhost:5433` with the schema already created (start the stack once; the test configuration does not set `ddl-auto`). Maven does not read `.env`, so set `DB_PASSWORD` and `JWT_EXPIRATION_MS` in your shell: `src/test/resources/application.yml` replaces the main configuration and does not define the token lifetime.
 
@@ -264,9 +271,8 @@ The integration tests and `LinguacoreApplicationTests` need PostgreSQL on `local
 
 ## Roadmap
 
-Implemented so far: deck and card management, onboarding, SM-2 scheduling, flashcard, reverse and typing review modes, and AI example sentences. Planned next:
+Implemented so far: deck and card management, onboarding, SM-2 scheduling, flashcard, reverse and typing review modes, learning statistics, and AI example sentences. Planned next:
 
-- Learning statistics per language (cards learned, cards due, daily streak)
 - Pronunciation audio (US/UK)
 - Listening mode
 - Cloze mode
