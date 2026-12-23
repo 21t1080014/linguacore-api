@@ -37,10 +37,6 @@ public class JwtService {
         return parseClaims(token).getSubject();
     }
 
-    public Long extractUserId(String token) {
-        return parseClaims(token).get("userId", Long.class);
-    }
-
     private Claims parseClaims(String token) {
         return Jwts.parser()
                 .verifyWith(key())     // kiểm chữ ký

@@ -27,15 +27,6 @@ public class Deck {
     public Deck() {
     }
 
-    public Deck(Long id, String name, String targetLang, String description, User user, Instant createdAt) {
-        this.id = id;
-        this.name = name;
-        this.targetLang = targetLang;
-        this.description = description;
-        this.user = user;
-        this.createdAt = createdAt;
-    }
-
     public Deck setName(String name) {
         this.name = name;
         return this;

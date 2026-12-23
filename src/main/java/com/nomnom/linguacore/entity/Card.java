@@ -29,14 +29,6 @@ public class Card {
     public Card() {
     }
 
-    public Card(String front, String back, String pos, String note, Deck deck) {
-        this.front = front;
-        this.back = back;
-        this.pos = pos;
-        this.note = note;
-        this.deck = deck;
-    }
-
     public Long getId() {
         return id;
     }

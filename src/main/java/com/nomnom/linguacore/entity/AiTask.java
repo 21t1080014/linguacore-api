@@ -35,26 +35,8 @@ public class AiTask {
     public AiTask() {
     }
 
-    public AiTask(Long id, String taskType, String status, Card card, User user, String inputText, String result, Integer retryCount, Instant createdAt, Instant updatedAt) {
-        this.id = id;
-        this.taskType = taskType;
-        this.status = status;
-        this.card = card;
-        this.user = user;
-        this.inputText = inputText;
-        this.result = result;
-        this.retryCount = retryCount;
-        this.createdAt = createdAt;
-        this.updatedAt = updatedAt;
-    }
-
     public Long getId() {
         return id;
-    }
-
-    public AiTask setId(Long id) {
-        this.id = id;
-        return this;
     }
 
     public String getTaskType() {
