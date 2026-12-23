@@ -8,6 +8,7 @@ import com.nomnom.linguacore.entity.User;
 import com.nomnom.linguacore.exception.DuplicateResourceException;
 import com.nomnom.linguacore.exception.UnauthorizedException;
 import com.nomnom.linguacore.repository.UserRepository;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -20,6 +21,12 @@ public class UserService {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+    }
+    // Người đang đăng nhập, xác định từ token. Dùng chung cho mọi service.
+    public User getCurrentUser() {
+        String email = SecurityContextHolder.getContext().getAuthentication().getName();
+        return userRepository.findByEmail(email)
+                .orElseThrow(() -> new UnauthorizedException("Không xác định được người dùng"));
     }
     public UserResponse register(RegisterRequest request){
         //chan trung email

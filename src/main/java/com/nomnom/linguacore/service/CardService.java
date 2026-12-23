@@ -27,44 +27,38 @@ import java.util.List;
 public class CardService {
     private final CardRepository cardRepository;
     private final DeckRepository deckRepository;
-    private final UserRepository userRepository;
+    private final UserService userService;
     private final ReviewStateRepository reviewStateRepository;
     private final ReviewLogRepository reviewLogRepository;
     private final AiTaskRepository aiTaskRepository;
     private final CardMapper cardMapper;
 
-    public CardService(CardRepository cardRepository, DeckRepository deckRepository, UserRepository userRepository,
+    public CardService(CardRepository cardRepository, DeckRepository deckRepository, UserService userService,
                        ReviewStateRepository reviewStateRepository, ReviewLogRepository reviewLogRepository,
                        AiTaskRepository aiTaskRepository, CardMapper cardMapper) {
         this.cardRepository = cardRepository;
         this.deckRepository = deckRepository;
-        this.userRepository = userRepository;
+        this.userService = userService;
         this.reviewStateRepository = reviewStateRepository;
         this.reviewLogRepository = reviewLogRepository;
         this.aiTaskRepository = aiTaskRepository;
         this.cardMapper = cardMapper;
     }
 
-    private User getCurrentUser() {
-        String email = SecurityContextHolder.getContext().getAuthentication().getName();
-        return userRepository.findByEmail(email)
-                .orElseThrow(() -> new UnauthorizedException("Không xác định được người dùng"));
-    }
-
     private Deck findOwnedDeck(Long id) {
-        return deckRepository.findByIdAndUserId(id, getCurrentUser().getId())
+        return deckRepository.findByIdAndUserId(id, userService.getCurrentUser().getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Deck not found: " + id));
     }
 
     // AiTaskController gọi hàm này (bean khác) → giữ public
     public Card findOwnedCard(Long cardId) {
-        return cardRepository.findByIdAndDeckUserId(cardId, getCurrentUser().getId())
+        return cardRepository.findByIdAndDeckUserId(cardId, userService.getCurrentUser().getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Card not found: " + cardId));
     }
 
     // Dùng nội bộ cho các endpoint nằm dưới /api/decks/{deckId}/cards
     private Card findOwnedCardInDeck(Long deckId, Long cardId) {
-        return cardRepository.findByIdAndDeckIdAndDeckUserId(cardId, deckId, getCurrentUser().getId())
+        return cardRepository.findByIdAndDeckIdAndDeckUserId(cardId, deckId, userService.getCurrentUser().getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Card not found: " + cardId));
     }
 

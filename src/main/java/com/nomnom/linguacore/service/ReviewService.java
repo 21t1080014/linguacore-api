@@ -27,23 +27,19 @@ public class ReviewService {
 
     private final ReviewStateRepository reviewStateRepository;
     private final ReviewLogRepository reviewLogRepository;
-    private final UserRepository userRepository;
+    private final UserService userService;
     private final CardMapper cardMapper;
     private final Sm2Scheduler sm2Scheduler;
-    private User getCurrentUser() {
-        String email = SecurityContextHolder.getContext().getAuthentication().getName();
-        return userRepository.findByEmail(email)
-                .orElseThrow(() -> new UnauthorizedException("Không xác định được người dùng"));
-    }
-    public ReviewService(ReviewStateRepository reviewStateRepository, ReviewLogRepository reviewLogRepository, UserRepository userRepository, CardMapper cardMapper, Sm2Scheduler sm2Scheduler){
+
+    public ReviewService(ReviewStateRepository reviewStateRepository, ReviewLogRepository reviewLogRepository, UserService userService, CardMapper cardMapper, Sm2Scheduler sm2Scheduler){
         this.reviewStateRepository = reviewStateRepository;
         this.reviewLogRepository = reviewLogRepository;
-        this.userRepository = userRepository;
+        this.userService = userService;
         this.cardMapper = cardMapper;
         this.sm2Scheduler = sm2Scheduler;
     }
     public List<CardResponse> getDueCards() {
-        return reviewStateRepository.findByDueDateLessThanEqualAndCardDeckUserId(LocalDate.now() , getCurrentUser().getId())
+        return reviewStateRepository.findByDueDateLessThanEqualAndCardDeckUserId(LocalDate.now() , userService.getCurrentUser().getId())
                 .stream()
                 .map(state -> cardMapper.toResponse(state.getCard()))
                 .toList();
@@ -53,7 +49,7 @@ public class ReviewService {
     public ReviewResultResponse recordReview(CreateReviewRequest request) {
         // 1 truy vấn: thẻ không tồn tại HOẶC của người khác đều ra rỗng → cùng một 404
         ReviewState state = reviewStateRepository
-                .findByCardIdAndCardDeckUserId(request.getCardId(), getCurrentUser().getId())
+                .findByCardIdAndCardDeckUserId(request.getCardId(), userService.getCurrentUser().getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Card not found: " + request.getCardId()));
 
         boolean typed = request.getMode().getAnswerType() == AnswerType.TYPED;

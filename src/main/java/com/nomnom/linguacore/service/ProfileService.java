@@ -15,30 +15,24 @@ import java.util.List;
 
 @Service
 public class ProfileService {
-    private final UserRepository userRepository;
+    private final UserService userService;
     private final UserLanguageRepository userLanguageRepository;
 
-    public ProfileService(UserRepository userRepository, UserLanguageRepository userLanguageRepository) {
-        this.userRepository = userRepository;
+    public ProfileService(UserService userService, UserLanguageRepository userLanguageRepository) {
+        this.userService = userService;
         this.userLanguageRepository = userLanguageRepository;
-    }
-
-    private User getCurrentUser() {
-        String email = SecurityContextHolder.getContext().getAuthentication().getName();
-        return userRepository.findByEmail(email)
-                .orElseThrow(() -> new UnauthorizedException("Không xác định được người dùng"));
     }
 
     @Transactional(readOnly = true)   // chỉ đọc: Hibernate bỏ qua bước so sánh tìm thay đổi lúc kết thúc
     public ProfileResponse getProfile() {
-        User user = getCurrentUser();
+        User user = userService.getCurrentUser();
         return toResponse(user, userLanguageRepository.findByUserIdOrderByIdAsc(user.getId()));
     }
 
     // PUT thay toàn bộ danh sách: xoá cũ rồi ghi mới, trong MỘT transaction → lỗi giữa chừng thì danh sách cũ còn nguyên
     @Transactional
     public ProfileResponse updateLanguages(UpdateLanguagesRequest request) {
-        User user = getCurrentUser();
+        User user = userService.getCurrentUser();
         userLanguageRepository.bulkDeleteByUserId(user.getId());
         List<UserLanguage> saved = userLanguageRepository.saveAll(request.languages().stream()
                 .map(l -> new UserLanguage(user, l.lang(), l.level(), l.goal()))
